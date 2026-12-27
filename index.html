@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Konoha Ninja Run — Team 7 3D</title>
+  <link rel="stylesheet" href="./styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="game-root">
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Loading Overlay -->
+    <div id="loading-overlay" class="overlay active">
+      <div class="loader-card">
+        <div class="leaf-badge">🍃</div>
+        <h1>KONOHA NINJA RUN</h1>
+        <p class="subtitle">Team 7 — 3D Edition</p>
+        <div class="progress-track"><div id="load-bar" class="progress-fill"></div></div>
+        <p id="load-text" class="small-muted">Loading Konohagakure 3D World…</p>
+      </div>
+    </div>
+
+    <!-- Main Menu / Character Select -->
+    <div id="menu-overlay" class="overlay">
+      <div class="menu-top">
+        <div class="brand">
+          <span class="leaf-pill">🍃 KONOHAGAKURE</span>
+          <h1>TEAM 7: <span>NINJA RUN</span></h1>
+        </div>
+        <div class="best-pill">BEST <strong id="menu-best">0</strong></div>
+      </div>
+
+      <div class="menu-bottom">
+        <div class="hero-strip" id="hero-selector">
+          <button class="hero-card selected" data-hero="naruto">
+            <span class="hero-dot" style="background:#f57b18"></span>
+            <div class="hero-meta">
+              <strong>Naruto</strong>
+              <small>Rasengan Dash</small>
+            </div>
+          </button>
+          <button class="hero-card" data-hero="sasuke">
+            <span class="hero-dot" style="background:#2d68d8"></span>
+            <div class="hero-meta">
+              <strong>Sasuke</strong>
+              <small>Chidori Bolt</small>
+            </div>
+          </button>
+          <button class="hero-card" data-hero="sakura">
+            <span class="hero-dot" style="background:#f06292"></span>
+            <div class="hero-meta">
+              <strong>Sakura</strong>
+              <small>Blossom Smash</small>
+            </div>
+          </button>
+          <button class="hero-card" data-hero="kakashi">
+            <span class="hero-dot" style="background:#7ea05b"></span>
+            <div class="hero-meta">
+              <strong>Kakashi</strong>
+              <small>Lightning Blade</small>
+            </div>
+          </button>
+        </div>
+
+        <div class="mode-actions">
+          <button id="btn-play-run" class="btn-primary">▶ PLAY NINJA RUN</button>
+          <button id="btn-play-roam" class="btn-secondary">🗺 EXPLORE KONOHA</button>
+          <button id="btn-menu-audio" class="btn-icon" title="Toggle Sound">🔊</button>
+        </div>
+
+        <div class="controls-hint">
+          <span><b>A/D</b> or <b>◀/▶</b> Move</span>
+          <span><b>Space/W</b> Jump</span>
+          <span><b>S/▼</b> Slide</span>
+          <span><b>E/Shift</b> Jutsu</span>
+          <span><b>Mouse</b> Look (Explore)</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- In-Game HUD -->
+    <div id="hud" class="hidden">
+      <div class="hud-top">
+        <div class="hud-left">
+          <div id="hud-lives" class="lives-row">❤️❤️❤️</div>
+          <div class="chakra-wrap">
+            <span id="hud-jutsu-label">RASENGAN</span>
+            <div class="chakra-bar"><div id="hud-chakra-fill" class="chakra-fill"></div></div>
+          </div>
+        </div>
+
+        <div class="hud-center">
+          <div id="hud-mode-tag" class="mode-tag">WAVE 1</div>
+          <div id="hud-score" class="score-big">0</div>
+          <div id="hud-combo" class="combo-pill hidden">x2 COMBO</div>
+        </div>
+
+        <div class="hud-right">
+          <div class="scroll-counter">📜 <span id="hud-scrolls">0</span></div>
+          <button id="btn-hud-audio" class="btn-hud" title="Mute (M)">🔊</button>
+          <button id="btn-hud-pause" class="btn-hud" title="Pause (P)">⏸</button>
+          <button id="btn-hud-menu" class="btn-hud" title="Menu">🏠</button>
+        </div>
+      </div>
+
+      <!-- Free-Roam Banner -->
+      <div id="roam-banner" class="roam-banner hidden">
+        <span>Free Roam: Visit Hokage Mansion &amp; Team 7!</span>
+        <strong>Scrolls Found: <span id="roam-scrolls">0</span>/8</strong>
+      </div>
+
+      <!-- Jutsu Flash Banner -->
+      <div id="jutsu-banner" class="jutsu-banner hidden">RASENGAN!</div>
+
+      <!-- Touch Controls (Mobile & optional clickable) -->
+      <div class="touch-controls">
+        <div class="touch-left">
+          <button id="t-left" class="t-btn">◀</button>
+          <button id="t-right" class="t-btn">▶</button>
+        </div>
+        <div class="touch-right">
+          <button id="t-jutsu" class="t-btn t-jutsu">⚡</button>
+          <button id="t-slide" class="t-btn">▼</button>
+          <button id="t-jump" class="t-btn t-jump">▲</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pause Overlay -->
+    <div id="pause-overlay" class="overlay">
+      <div class="modal-card">
+        <h2>PAUSED</h2>
+        <p class="small-muted">Take a breath, shinobi.</p>
+        <div class="modal-actions">
+          <button id="btn-resume" class="btn-primary">▶ RESUME</button>
+          <button id="btn-pause-menu" class="btn-secondary">MAIN MENU</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Game Over Overlay -->
+    <div id="gameover-overlay" class="overlay">
+      <div class="modal-card">
+        <div class="leaf-badge small">🍃</div>
+        <h2>MISSION COMPLETE</h2>
+        <div class="stats-grid">
+          <div class="stat-box"><span>SCORE</span><strong id="go-score">0</strong></div>
+          <div class="stat-box"><span>BEST</span><strong id="go-best">0</strong></div>
+          <div class="stat-box"><span>SCROLLS</span><strong id="go-scrolls">0</strong></div>
+          <div class="stat-box"><span>WAVE</span><strong id="go-wave">1</strong></div>
+        </div>
+        <p id="go-newbest" class="new-best hidden">🏆 NEW HIGH SCORE!</p>
+        <div class="modal-actions">
+          <button id="btn-retry" class="btn-primary">↻ PLAY AGAIN</button>
+          <button id="btn-go-menu" class="btn-secondary">CHANGE HERO</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./game.js"></script>
+</body>
+</html>
